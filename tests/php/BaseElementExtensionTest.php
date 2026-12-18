@@ -4,6 +4,7 @@ namespace DNADesign\ElementalVirtual\Tests;
 
 use DNADesign\Elemental\Controllers\ElementController;
 use DNADesign\Elemental\Models\BaseElement;
+use DNADesign\Elemental\Models\ElementalArea;
 use DNADesign\ElementalVirtual\Api\UpdateVirtualTitles;
 use DNADesign\ElementalVirtual\Tests\Src\TestElement;
 use DNADesign\ElementalVirtual\Tests\Src\TestElementController;
@@ -15,6 +16,7 @@ use SilverStripe\Core\Config\Config;
 use SilverStripe\Dev\SapphireTest;
 use SilverStripe\ORM\DataObject;
 use SilverStripe\ORM\DB;
+use SilverStripe\Versioned\Versioned;
 use SilverStripe\View\Requirements;
 
 class BaseElementExtensionTest extends SapphireTest
@@ -139,6 +141,30 @@ class BaseElementExtensionTest extends SapphireTest
 
         $this->assertSame(200, mb_strlen($linked->VirtualLookupTitle));
         $this->assertSame($firstLookupTitle, $linked->VirtualLookupTitle);
+    }
+
+    public function testVirtualLookupTitleNamesDraftOnlyPageOnPublish(): void
+    {
+        $area = ElementalArea::create(['OwnerClassName' => TestPage::class]);
+        $area->write();
+        $page = TestPage::create([
+            'Title' => 'Draft page',
+            'ElementalAreaID' => $area->ID,
+        ]);
+        $page->write();
+
+        $element = TestElement::create([
+            'Title' => 'Draft page element',
+            'ParentID' => $page->ElementalAreaID,
+        ]);
+        $element->write();
+        $element->publishRecursive();
+
+        // Both stages name the page, although it has never been published
+        foreach ([Versioned::DRAFT, Versioned::LIVE] as $stage) {
+            $stored = Versioned::get_by_stage(TestElement::class, $stage)->byID($element->ID);
+            $this->assertStringEndsWith(' - used on Draft page)', $stored->VirtualLookupTitle);
+        }
     }
 
     public function testUpdateVirtualTitlesBackfillsMissingTitles(): void
