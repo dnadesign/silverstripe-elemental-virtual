@@ -239,7 +239,12 @@ class BaseElementExtension extends Extension
     public function onBeforeWrite()
     {
         $owner = $this->getOwner();
-        $owner->setField('VirtualLookupTitle', $owner->getVirtualLinkedSummary());
+        // Read the page from draft, so publishing doesn't record a draft-only page as unused
+        $summary = Versioned::withVersionedMode(function () use ($owner) {
+            Versioned::set_stage(Versioned::DRAFT);
+            return $owner->getVirtualLinkedSummary();
+        });
+        $owner->setField('VirtualLookupTitle', $summary);
     }
 
     /**
