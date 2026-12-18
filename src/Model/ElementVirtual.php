@@ -14,6 +14,8 @@ use SilverStripe\Forms\LiteralField;
 use SilverStripe\Forms\SearchableDropdownField;
 use SilverStripe\ORM\DataList;
 use SilverStripe\ORM\DataObject;
+use SilverStripe\ORM\FieldType\DBField;
+use SilverStripe\ORM\FieldType\DBHTMLText;
 use Stringable;
 
 /**
@@ -185,6 +187,24 @@ class ElementVirtual extends BaseElement
         $link = $linked->getCMSEditLink();
 
         return $link ? Director::absoluteURL($link) : null;
+    }
+
+    /**
+     * A link to the page this block is on, for the "Used on" column of the linked element's "Linked To" tab
+     */
+    public function getParentCMSEditLink(): ?DBHTMLText
+    {
+        $page = $this->getPage();
+        if (!$page) {
+            return null;
+        }
+
+        $link = $page->canEdit() && $page->hasMethod('CMSEditLink') ? $page->CMSEditLink() : $page->Link();
+
+        return DBField::create_field(
+            'HTMLFragment',
+            sprintf('<a href="%s">%s</a>', Convert::raw2att($link), Convert::raw2xml($page->MenuTitle))
+        );
     }
 
     /**

@@ -4,6 +4,7 @@ namespace DNADesign\ElementalVirtual\Tests;
 
 use DNADesign\Elemental\Controllers\ElementController;
 use DNADesign\Elemental\Models\BaseElement;
+use DNADesign\Elemental\Models\ElementalArea;
 use DNADesign\ElementalVirtual\Api\UpdateVirtualTitles;
 use DNADesign\ElementalVirtual\Tests\Src\TestElement;
 use DNADesign\ElementalVirtual\Tests\Src\TestElementController;
@@ -75,6 +76,31 @@ class BaseElementExtensionTest extends SapphireTest
         $list = $linked->getCMSFields()->dataFieldByName('VirtualClones')->getList();
 
         $this->assertEquals(1, $list->count());
+    }
+
+    public function testParentCMSEditLink(): void
+    {
+        $virtual = $this->objFromFixture(ElementVirtual::class, 'virtual1');
+
+        // Not on a page yet, so there is nothing to link to
+        $this->assertNull($virtual->getParentCMSEditLink());
+
+        $virtual->ParentID = $this->idFromFixture(ElementalArea::class, 'area1');
+        $virtual->write();
+
+        // Editors get the page's CMS edit link
+        $this->logInWithPermission('ADMIN');
+        $this->assertSame(
+            sprintf('<a href="%s">Page 1</a>', $this->page->CMSEditLink()),
+            $virtual->getParentCMSEditLink()->forTemplate()
+        );
+
+        // Anyone else gets the page's front-end link
+        $this->logInWithPermission('VIEW_SITE');
+        $this->assertSame(
+            sprintf('<a href="%s">Page 1</a>', $this->page->Link()),
+            $virtual->getParentCMSEditLink()->forTemplate()
+        );
     }
 
     public function testVirtualLinkedSummaryWithoutTitleHasNoLeadingWhitespace(): void
